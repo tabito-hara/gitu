@@ -1,4 +1,4 @@
-use super::OpTrait;
+use super::{OpTrait, confirm};
 use crate::{
     Action,
     app::{App, State},
@@ -11,7 +11,7 @@ use std::{process::Command, rc::Rc};
 pub(crate) struct Reverse;
 impl OpTrait for Reverse {
     fn get_action(&self, target: &ItemData) -> Option<Action> {
-        let action = match target {
+        let mut action = match target {
             ItemData::Delta { diff, file_i, .. } => reverse_patch(diff.format_file_patch(*file_i)),
             ItemData::Hunk {
                 diff,
@@ -28,7 +28,10 @@ impl OpTrait for Reverse {
             _ => return None,
         };
 
-        Some(action)
+        Some(Rc::new(move |app: &mut App, term: &mut Term| {
+            confirm(app, term, "Really reverse? (y or n)")?;
+            Rc::get_mut(&mut action).unwrap()(app, term)
+        }))
     }
 
     fn is_target_op(&self) -> bool {

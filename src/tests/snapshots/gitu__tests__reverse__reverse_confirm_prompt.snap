@@ -1,0 +1,35 @@
+---
+source: src/tests/reverse.rs
+expression: out
+---
+ On branch main                                                                 |
+ Your branch is ahead of 'origin/main' by 1 commit(s).                          |
+                                                                                |
+ Unstaged changes (1)                                                           |
+▌modified   file-one…                                                           |
+                                                                                |
+ Recent commits                                                                 |
+ 9f4a45e main add file-one                                       Author Name __ |
+ b66a0bf origin/main add initial-file                            Author Name __ |
+                                                                                |
+                                                                                |
+                                                                                |
+                                                                                |
+                                                                                |
+                                                                                |
+                                                                                |
+                                                                                |
+                                                                                |
+────────────────────────────────────────────────────────────────────────────────|
+? Really reverse? (y or n) › █                                                  |
+styles_hash: 7c6b486d3ad86646
+
+[file before]
+blahonga
+BAR
+BAZ
+
+[file after]
+blahonga
+BAR
+BAZ

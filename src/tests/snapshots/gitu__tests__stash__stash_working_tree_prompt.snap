@@ -8,6 +8,9 @@ expression: ctx.redact_buffer()
  Untracked files                                                                |
  file-two                                                                       |
                                                                                 |
+ Unstaged changes (1)                                                           |
+ modified   initial-file…                                                       |
+                                                                                |
  Staged changes (1)                                                             |
  added      file-one…                                                           |
                                                                                 |
@@ -17,9 +20,6 @@ expression: ctx.redact_buffer()
                                                                                 |
                                                                                 |
                                                                                 |
-                                                                                |
-                                                                                |
-                                                                                |
 ────────────────────────────────────────────────────────────────────────────────|
 ? Stash message: › █                                                            |
-styles_hash: 4eeaf5493a814da2
+styles_hash: 4d871755679b19a0

@@ -20,6 +20,6 @@ expression: ctx.redact_buffer()
                                                                                 |
                                                                                 |
 ────────────────────────────────────────────────────────────────────────────────|
-$ git stash push --include-untracked --message test                             |
+$ git stash push --message test                                                 |
 Saved working directory and index state On main: test                           |
-styles_hash: ebbdaf89aad19005
+styles_hash: 11134d5d1f947282

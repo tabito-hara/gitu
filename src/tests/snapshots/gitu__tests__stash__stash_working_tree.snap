@@ -5,6 +5,9 @@ expression: ctx.redact_buffer()
 ▌On branch main                                                                 |
 ▌Your branch is up to date with 'origin/main'.                                  |
                                                                                 |
+ Untracked files                                                                |
+ file-two                                                                       |
+                                                                                |
  Staged changes (1)                                                             |
  added      file-one…                                                           |
                                                                                 |
@@ -13,13 +16,10 @@ expression: ctx.redact_buffer()
                                                                                 |
  Recent commits                                                                 |
  b66a0bf main origin/main add initial-file                       Author Name __ |
-                                                                                |
-                                                                                |
-                                                                                |
 ────────────────────────────────────────────────────────────────────────────────|
 $ git stash push --staged                                                       |
 Saved working directory and index state WIP on main: b66a0bf add initial-file   |
-$ git stash push --include-untracked --message test                             |
+$ git stash push --message test                                                 |
 Saved working directory and index state On main: test                           |
 $ git stash pop -q 1                                                            |
-styles_hash: 9105c2c99fe44f70
+styles_hash: 83844d2061c8d489

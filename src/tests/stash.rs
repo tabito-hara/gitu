@@ -73,12 +73,16 @@ pub(crate) fn stash_index() {
 
 #[test]
 pub(crate) fn stash_working_tree_prompt() {
-    snapshot!(setup(setup_clone!()), "zw");
+    let ctx = setup(setup_clone!());
+    fs::write(ctx.dir.join("initial-file"), "changed\n").unwrap();
+    snapshot!(ctx, "zw");
 }
 
 #[test]
 pub(crate) fn stash_working_tree() {
-    snapshot!(setup(setup_clone!()), "zwtest<enter>");
+    let ctx = setup(setup_clone!());
+    fs::write(ctx.dir.join("initial-file"), "changed\n").unwrap();
+    snapshot!(ctx, "zwtest<enter>");
 }
 
 #[test]
@@ -89,7 +93,7 @@ pub(crate) fn stash_working_tree_when_everything_is_staged() {
 #[test]
 pub(crate) fn stash_working_tree_when_nothing_is_staged() {
     let ctx = setup_clone!();
-    fs::write(ctx.dir.join("file-one"), "blahonga\n").unwrap();
+    fs::write(ctx.dir.join("initial-file"), "blahonga\n").unwrap();
     snapshot!(ctx, "zwtest<enter>");
 }
 

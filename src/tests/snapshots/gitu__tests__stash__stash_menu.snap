@@ -22,4 +22,4 @@ expression: ctx.redact_buffer()
  p     pop                                                                      |
  k     drop                                                                     |
  q/esc Close                                                                    |
-styles_hash: 2d1df45600e515ea
+styles_hash: 7bc8032609d01afc

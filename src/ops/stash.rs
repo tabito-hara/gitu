@@ -12,7 +12,7 @@ use std::{process::Command, rc::Rc};
 
 pub(crate) fn init_args() -> Vec<Arg> {
     vec![
-        Arg::new_flag("--include-untracked", "Also save untracked files", true),
+        Arg::new_flag("--include-untracked", "Also save untracked files", false),
         Arg::new_flag("--all", "Also save untracked and ignored files", false),
     ]
 }
@@ -89,7 +89,11 @@ pub(crate) struct StashWorktree;
 impl OpTrait for StashWorktree {
     fn get_action(&self, _target: &ItemData) -> Option<Action> {
         Some(Rc::new(|app: &mut App, term: &mut Term| -> Res<()> {
-            if is_working_tree_empty(&app.state.repo)? {
+            let args = app.state.pending_menu.as_ref().unwrap().args();
+            let include_ignored = args.iter().any(|arg| arg == "--all");
+            let include_untracked =
+                include_ignored || args.iter().any(|arg| arg == "--include-untracked");
+            if is_working_tree_empty(&app.state.repo, include_untracked, include_ignored)? {
                 return Err(Error::StashWorkTreeEmpty);
             }
 
@@ -111,12 +115,16 @@ impl OpTrait for StashWorktree {
     }
 }
 
-fn is_working_tree_empty(repo: &Repository) -> Res<bool> {
+fn is_working_tree_empty(
+    repo: &Repository,
+    include_untracked: bool,
+    include_ignored: bool,
+) -> Res<bool> {
     let statuses = repo
         .statuses(Some(
             StatusOptions::new()
-                .include_untracked(true)
-                .include_ignored(false),
+                .include_untracked(include_untracked)
+                .include_ignored(include_ignored),
         ))
         .unwrap();
 
@@ -126,7 +134,8 @@ fn is_working_tree_empty(repo: &Repository) -> Res<bool> {
                 | Status::WT_MODIFIED
                 | Status::WT_DELETED
                 | Status::WT_RENAMED
-                | Status::WT_TYPECHANGE,
+                | Status::WT_TYPECHANGE
+                | Status::IGNORED,
         )
     });
 

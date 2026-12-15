@@ -4,6 +4,7 @@ use crate::{
     app::{App, State},
     config::ConfirmDiscardOption,
     git::diff::{DiffType, PatchMode},
+    gitu_diff::Status,
     item_data::{ItemData, Ref},
     screen::{FileSelection, HunkLineSelection},
     term::Term,
@@ -47,6 +48,14 @@ fn target_discard_action(target: &ItemData) -> Option<Action> {
         } => discard_branch(branch.clone()),
         ItemData::Untracked(file) => clean_file(file.clone()),
         ItemData::Delta { diff, file_i, .. } => {
+            let header = &diff.file_diffs[*file_i].header;
+            if header.status == Status::Unmerged {
+                let path = header.new_file.fmt(&diff.text).into_owned().into();
+                return Some(Rc::new(move |app, term| {
+                    confirm_discard(app, term)?;
+                    run_discard_unmerged(app, term, std::slice::from_ref(&path))
+                }));
+            }
             let patch = diff.format_file_patch(*file_i);
             match diff.diff_type {
                 DiffType::WorkdirToIndex => reverse_worktree(patch),
@@ -158,21 +167,33 @@ fn discard_line_range(selection: HunkLineSelection) -> Action {
 
 fn discard_file_selection(selection: FileSelection) -> Action {
     let untracked = selection.untracked;
+    let mut unmerged = Vec::new();
+    for file in selection.unstaged.iter().chain(&selection.staged) {
+        if file.status == Status::Unmerged && !unmerged.contains(&file.path) {
+            unmerged.push(file.path.clone());
+        }
+    }
     let unstaged_patch = selection
         .unstaged
         .into_iter()
+        .filter(|file| file.status != Status::Unmerged)
         .map(|file| file.patch)
         .collect::<String>()
         .into_bytes();
     let staged_patch = selection
         .staged
         .into_iter()
+        .filter(|file| file.status != Status::Unmerged)
         .map(|file| file.patch)
         .collect::<String>()
         .into_bytes();
 
     Rc::new(move |app, term| {
         confirm_discard(app, term)?;
+
+        if !unmerged.is_empty() {
+            run_discard_unmerged(app, term, &unmerged)?;
+        }
 
         if !untracked.is_empty() {
             let mut cmd = Command::new("git");
@@ -192,6 +213,20 @@ fn discard_file_selection(selection: FileSelection) -> Action {
         app.screen_mut().clear_mark();
         Ok(())
     })
+}
+
+fn run_discard_unmerged(app: &mut App, term: &mut Term, paths: &[PathBuf]) -> Res<()> {
+    let mut cmd = Command::new("git");
+    cmd.args([
+        "--literal-pathspecs",
+        "restore",
+        "--source=HEAD",
+        "--staged",
+        "--worktree",
+        "--",
+    ]);
+    cmd.args(paths);
+    app.run_cmd(term, &[], cmd)
 }
 
 fn run_reverse_worktree(app: &mut App, term: &mut Term, patch: &[u8]) -> Res<()> {

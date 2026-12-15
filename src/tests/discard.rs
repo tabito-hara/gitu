@@ -185,3 +185,39 @@ fn unmerged_branch_selected_unmerged_confirm() {
 fn unmerged_branch_selected() {
     snapshot!(setup(setup_clone!()), "YjjjKyy");
 }
+
+fn setup_unmerged(ctx: TestContext) -> TestContext {
+    commit(&ctx.dir, "file-a", "base\n");
+    commit(&ctx.dir, "file-b", "base\n");
+    run(&ctx.dir, &["git", "checkout", "-b", "other"]);
+    commit(&ctx.dir, "file-a", "theirs\n");
+    commit(&ctx.dir, "file-b", "theirs\n");
+    run(&ctx.dir, &["git", "checkout", "main"]);
+    commit(&ctx.dir, "file-a", "ours\n");
+    commit(&ctx.dir, "file-b", "ours\n");
+    run_ignore_status(&ctx.dir, &["git", "merge", "other"]);
+    ctx
+}
+
+#[test]
+fn discard_unmerged_file() {
+    let mut ctx = setup_unmerged(setup_clone!());
+    let mut app = ctx.init_app();
+    ctx.update(&mut app, keys("jjKy"));
+    assert_eq!(run(&ctx.dir, &["git", "status", "--short"]), "UU file-b\n");
+    assert_eq!(
+        fs::read_to_string(ctx.dir.join("file-a")).unwrap(),
+        "ours\n"
+    );
+}
+
+#[test]
+fn discard_selected_unmerged_files() {
+    let mut ctx = setup_unmerged(setup_clone!());
+    let mut app = ctx.init_app();
+    ctx.update(&mut app, keys("jj<ctrl+space>jKy"));
+    assert_eq!(run(&ctx.dir, &["git", "status", "--short"]), "");
+    for path in ["file-a", "file-b"] {
+        assert_eq!(fs::read_to_string(ctx.dir.join(path)).unwrap(), "ours\n");
+    }
+}

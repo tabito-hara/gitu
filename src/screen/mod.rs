@@ -1024,6 +1024,7 @@ pub(crate) struct FileSelection {
 }
 
 pub(crate) struct FileSelectionDiff {
+    pub status: crate::gitu_diff::Status,
     pub path: PathBuf,
     pub patch: String,
 }
@@ -1056,6 +1057,7 @@ fn push_unique_diff(files: &mut Vec<FileSelectionDiff>, diff: &Diff, file_i: usi
     let path = delta_path(diff, file_i);
     if !files.iter().any(|file| file.path == path) {
         files.push(FileSelectionDiff {
+            status: diff.file_diffs[file_i].header.status,
             path,
             patch: diff.format_file_patch(file_i),
         });

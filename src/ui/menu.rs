@@ -36,6 +36,7 @@ pub(crate) fn layout_menu<'a>(layout: &mut UiTree<'a>, state: &'a State, width: 
     let (target_binds, non_target_binds): (Vec<_>, Vec<_>) = config
         .bindings
         .list(&pending.menu)
+        .filter(|binding| state.allows_op(&binding.op))
         .partition(|keybind| keybind.op.clone().implementation().is_target_op());
     let target_binds: Vec<_> = target_binds
         .into_iter()

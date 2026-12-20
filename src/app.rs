@@ -50,6 +50,7 @@ pub(crate) struct State {
     pub quit: bool,
     pub screens: Vec<Screen>,
     pub repo_buffers: Vec<PathBuf>,
+    single_repo: bool,
     pub pending_menu: Option<PendingMenu>,
     pending_cmd: Option<(Child, Arc<RwLock<CmdLogEntry>>)>,
     enable_async_cmds: bool,
@@ -61,6 +62,20 @@ pub(crate) struct State {
     needs_redraw: bool,
     file_watcher: Option<FileWatcher>,
     inhibit_close_menu: bool,
+}
+
+impl State {
+    pub(crate) fn allows_op(&self, op: &Op) -> bool {
+        !self.single_repo
+            || !matches!(
+                op,
+                Op::OpenRepository
+                    | Op::CloseRepository
+                    | Op::SwitchRepository
+                    | Op::SwitchRepositoryFromList
+                    | Op::Quit
+            )
+    }
 }
 
 pub struct App {
@@ -103,10 +118,13 @@ impl App {
         };
 
         let pending_menu = root_menu(&config).map(PendingMenu::init);
-        let repo_buffers = repo
-            .workdir()
-            .map(|path| vec![canonicalize_repo_path(path)])
-            .unwrap_or_default();
+        let repo_buffers = if args.single_repo {
+            Vec::new()
+        } else {
+            repo.workdir()
+                .map(|path| vec![canonicalize_repo_path(path)])
+                .unwrap_or_default()
+        };
 
         let clipboard = Clipboard::new()
             .inspect_err(|e| log::warn!("Couldn't initialize clipboard: {e}"))
@@ -121,6 +139,7 @@ impl App {
                 quit: false,
                 screens,
                 repo_buffers,
+                single_repo: args.single_repo,
                 pending_cmd: None,
                 pending_menu,
                 current_cmd_log: CmdLog::new(),
@@ -393,7 +412,17 @@ impl App {
                 if binding.keys == self.state.pending_keys {
                     let op = binding.op.clone();
                     self.state.pending_keys.clear();
-                    self.handle_op(op, term)?;
+                    if self.state.single_repo
+                        && matches!(op, Op::Close)
+                        && key.code == KeyCode::Char('q')
+                        && self.state.screens.len() == 1
+                        && self.state.pending_menu.as_ref().map(|pending| pending.menu)
+                            == root_menu(&self.state.config)
+                    {
+                        self.state.quit = true;
+                    } else {
+                        self.handle_op(op, term)?;
+                    }
                 }
             }
             [] => self.state.pending_keys.clear(),
@@ -452,6 +481,9 @@ impl App {
     }
 
     pub(crate) fn handle_op(&mut self, op: Op, term: &mut Term) -> Res<()> {
+        if !self.state.allows_op(&op) {
+            return Ok(());
+        }
         let screen_ref = self.screen();
         let item_data = &screen_ref.get_selected_item().data;
         let implementation = op.clone().implementation();
@@ -606,6 +638,7 @@ impl App {
         // Redirect stderr so we can capture it via `Child::wait_with_output()`
         cmd.stderr(Stdio::piped());
 
+        let _handoff = ForegroundInput::begin(self.state.single_repo).map_err(Error::Term)?;
         term.reset_term_stay_on_alt_screeen(&self.state.config)
             .map_err(Error::Term)?;
 
@@ -940,6 +973,32 @@ fn tee(maybe_input: Option<&mut impl Read>, outputs: &mut [&mut dyn Write]) -> s
     }
 
     Ok(())
+}
+
+// The embedded host reserves keys while gitu is focused. An interactive
+// command, such as a commit editor, temporarily gets the whole keyboard.
+struct ForegroundInput(Option<PathBuf>);
+
+impl ForegroundInput {
+    fn begin(embedded: bool) -> std::io::Result<Self> {
+        if let Some(directory) = std::env::var_os("GITU_EMLITE_VISIT_DIR").filter(|_| embedded) {
+            let path = PathBuf::from(directory).join("foreground-input");
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)?;
+            return Ok(Self(Some(path)));
+        }
+        Ok(Self(None))
+    }
+}
+
+impl Drop for ForegroundInput {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 
 pub(crate) fn root_menu(config: &Config) -> Option<Menu> {

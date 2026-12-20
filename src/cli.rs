@@ -17,6 +17,10 @@ pub struct Args {
     #[clap(short, long, verbatim_doc_comment)]
     pub keys: Option<String>,
 
+    /// Keep the initial repository and leave repository buffers to the host editor.
+    #[clap(long)]
+    pub single_repo: bool,
+
     /// Print one frame and exit. Useful for debugging.
     #[clap(long, action)]
     pub print: bool,

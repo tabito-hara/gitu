@@ -39,6 +39,12 @@ A help-menu can be shown by pressing the `h` key, or by configuring `general.alw
 
 <img style="width: 720px" src="vhs/help.png"/>
 
+### Single-repository mode
+
+`gitu --single-repo` keeps the initial repository and leaves opening, closing,
+and switching repository buffers to the host editor. Log, diff, and blame views
+still work. Press `q` from the main view to exit this session.
+
 ### Configuration
 When emlite launches Gitu, `GITU_EMLITE` supplies the path to the running emlite
 executable for opening files and jumping to diff lines. When Gitu runs inside

@@ -55,6 +55,39 @@ fn help_menu() {
 }
 
 #[test]
+fn single_repo_leaves_buffer_management_to_host() {
+    let mut ctx = setup_clone!();
+    let root = ctx.dir.canonicalize().unwrap();
+    let mut app = ctx.init_app_with_args(
+        root.clone(),
+        &crate::cli::Args {
+            single_repo: true,
+            ..Default::default()
+        },
+    );
+    for key in [
+        "<ctrl+x><ctrl+f>",
+        "<ctrl+x>b",
+        "<ctrl+x><ctrl+b>",
+        "<ctrl+x>k",
+        "<ctrl+x><ctrl+c>",
+    ] {
+        ctx.update(&mut app, keys(key));
+        assert_eq!(app.state.repo.workdir().unwrap(), root);
+        assert!(app.state.repo_buffers.is_empty());
+        assert!(app.state.prompt.data.is_none());
+        assert!(app.state.picker.is_none());
+        assert!(app.state.pending_menu.is_none());
+        assert!(!app.state.quit);
+    }
+    ctx.update(&mut app, keys("llq"));
+    assert_eq!(app.state.screens.len(), 1);
+    assert!(!app.state.quit);
+    ctx.update(&mut app, keys("q"));
+    assert!(app.state.quit);
+}
+
+#[test]
 fn switch_repository() {
     let mut ctx = setup_clone!();
     let other = helpers::RepoTestContext::setup_clone("switch_repository_other");

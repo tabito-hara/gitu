@@ -124,18 +124,27 @@ fn is_null_oid(hash: &str) -> bool {
 
 pub(crate) const EDITOR_VARS: [&str; 4] = ["GITU_SHOW_EDITOR", "VISUAL", "EDITOR", "GIT_EDITOR"];
 fn editor(file: &Path, maybe_line: Option<u32>) -> Option<Action> {
-    let file = file.to_str().unwrap().to_string();
+    let file = file.to_path_buf();
 
     Some(Rc::new(move |app, term| {
-        let editor = EDITOR_VARS
-            .into_iter()
-            .find_map(|var| std::env::var(var).ok())
-            .unwrap_or_else(|| "vi".to_string());
-
-        let cmd = if cfg!(windows) {
-            parse_editor_command_windows(&editor, &file, maybe_line)
+        let cmd = if let Some(emlite) = std::env::var_os("GITU_EMLITE") {
+            let mut cmd = Command::new(emlite);
+            if let Some(line) = maybe_line.filter(|line| *line > 0) {
+                cmd.arg("--line").arg(line.to_string());
+            }
+            cmd.arg("--").arg(&file);
+            cmd
         } else {
-            parse_editor_command(&editor, &file, maybe_line)
+            let editor = EDITOR_VARS
+                .into_iter()
+                .find_map(|var| std::env::var(var).ok())
+                .unwrap_or_else(|| "vi".to_string());
+            let file = file.to_str().unwrap();
+            if cfg!(windows) {
+                parse_editor_command_windows(&editor, file, maybe_line)
+            } else {
+                parse_editor_command(&editor, file, maybe_line)
+            }
         };
 
         app.run_cmd_interactive(term, cmd)?;

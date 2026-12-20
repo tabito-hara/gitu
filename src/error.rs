@@ -7,6 +7,7 @@ pub enum Error {
     OpenRepo(git2::Error),
     FindGitDir(io::Error),
     Term(io::Error),
+    VisitInEmlite(io::Error),
     GitDirUtf8(string::FromUtf8Error),
     Config(Box<figment::Error>),
     Bindings { bad_key_bindings: Vec<String> },
@@ -79,6 +80,9 @@ impl Display for Error {
             },
             Error::FindGitDir(e) => f.write_fmt(format_args!("Couldn't find git directory: {}", e)),
             Error::Term(e) => f.write_fmt(format_args!("Terminal error: {}", e)),
+            Error::VisitInEmlite(e) => {
+                f.write_fmt(format_args!("Couldn't send file to emlite: {e}"))
+            }
             Error::GitDirUtf8(_e) => f.write_str("Git directory not valid UTF-8"),
             Error::Config(e) => f.write_fmt(format_args!("Configuration error: {e}")),
             Error::Bindings { bad_key_bindings } => {

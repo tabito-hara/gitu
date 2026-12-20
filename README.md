@@ -41,7 +41,9 @@ A help-menu can be shown by pressing the `h` key, or by configuring `general.alw
 
 ### Configuration
 When emlite launches Gitu, `GITU_EMLITE` supplies the path to the running emlite
-executable for opening files and jumping to diff lines.
+executable for opening files and jumping to diff lines. When Gitu runs inside
+emlite's terminal buffer on Unix, `GITU_EMLITE_VISIT_DIR` routes those file
+visits to a code window in the existing editor.
 
 The environment variables `VISUAL`, `EDITOR` or `GIT_EDITOR` (checked in this order) dictate which editor Gitu will open. This means that e. g. commit messages will be opened in the `GIT_EDITOR` by Git, but if the user wishes to do edits to the actual files in a different editor, `VISUAL` or `EDITOR` can be set accordingly.
 

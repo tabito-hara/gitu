@@ -354,11 +354,9 @@ impl<'a> Parser<'a> {
         }
 
         if self.consume("--- ").is_ok() {
-            old_file = self.diff_header_path(Self::newline_or_eof)?;
-            self.newline_or_eof()?;
+            old_file = self.patch_file_path()?;
             self.consume("+++ ")?;
-            new_file = self.diff_header_path(Self::newline_or_eof)?;
-            self.newline_or_eof()?;
+            new_file = self.patch_file_path()?;
         }
 
         Ok(DiffHeader {
@@ -411,6 +409,16 @@ impl<'a> Parser<'a> {
         self.newline_or_eof()?;
 
         Ok((old_path, new_path, false))
+    }
+
+    fn patch_file_path(&mut self) -> ThinResult<FilePath> {
+        let mut file = self.diff_header_path(Self::newline_or_eof)?;
+        // Git adds a tab separator to unquoted patch paths containing spaces.
+        if !file.is_quoted && self.input[file.range.clone()].ends_with('\t') {
+            file.range.end -= 1;
+        }
+        self.newline_or_eof()?;
+        Ok(file)
     }
 
     /// When the header path is not quoted ("..."), then `stop_lookahead` is used.
@@ -1218,8 +1226,8 @@ mod tests {
         let input = "\
             diff --git a/file one.txt b/file two.txt\n\
             index 5626abf..f719efd 100644\n\
-            --- a/file one.txt\n\
-            +++ b/file two.txt\n\
+            --- a/file one.txt\t\n\
+            +++ b/file two.txt\t\n\
             @@ -1 +1 @@\n\
             -one\n\
             +two\n\

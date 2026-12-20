@@ -127,6 +127,13 @@ fn editor(file: &Path, maybe_line: Option<u32>) -> Option<Action> {
     let file = file.to_path_buf();
 
     Some(Rc::new(move |app, term| {
+        #[cfg(unix)]
+        if let Some(directory) = std::env::var_os("GITU_EMLITE_VISIT_DIR") {
+            let root = app.state.repo.workdir().ok_or(Error::NoRepoWorkdir)?;
+            return visit_in_emlite(Path::new(&directory), &root.join(&file), maybe_line)
+                .map_err(Error::VisitInEmlite);
+        }
+
         let cmd = if let Some(emlite) = std::env::var_os("GITU_EMLITE") {
             let mut cmd = Command::new(emlite);
             if let Some(line) = maybe_line.filter(|line| *line > 0) {
@@ -150,6 +157,22 @@ fn editor(file: &Path, maybe_line: Option<u32>) -> Option<Action> {
         app.run_cmd_interactive(term, cmd)?;
         app.update_screens()
     }))
+}
+
+#[cfg(unix)]
+fn visit_in_emlite(directory: &Path, path: &Path, line: Option<u32>) -> std::io::Result<()> {
+    use std::{fs, os::unix::ffi::OsStrExt};
+
+    // The receiver expects a big-endian line number and an absolute Unix path.
+    let request = [
+        &line.unwrap_or_default().to_be_bytes(),
+        path.as_os_str().as_bytes(),
+    ]
+    .concat();
+    // Publish a complete request so the editor never reads a partial path.
+    let pending = directory.join("pending");
+    fs::write(&pending, request)?;
+    fs::rename(pending, directory.join("visit"))
 }
 
 fn parse_editor_command(editor: &str, file: &str, maybe_line: Option<u32>) -> Command {

@@ -36,6 +36,9 @@ pub fn main() -> Res<()> {
     log::debug!("Initializing terminal backend");
     let mut term = term::backend();
 
+    #[cfg(target_os = "macos")]
+    let _input_source = (!args.print).then(gitu::input_source::Session::new);
+
     if !args.print {
         term.setup_term(&config_ref).map_err(Error::Term)?;
     }

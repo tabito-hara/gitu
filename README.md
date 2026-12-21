@@ -39,6 +39,12 @@ A help-menu can be shown by pressing the `h` key, or by configuring `general.alw
 
 <img style="width: 720px" src="vhs/help.png"/>
 
+On macOS, interactive sessions select the most recently used ASCII-capable keyboard
+layout at startup, after returning from an external editor, and when the terminal
+reports that it has regained focus. The startup input source is restored on exit.
+Focus changes require a terminal (and, if used, multiplexer) that forwards focus
+notifications. `--print` does not change the input source.
+
 ### Single-repository mode
 
 `gitu --single-repo` keeps the initial repository and leaves opening, closing,

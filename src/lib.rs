@@ -9,6 +9,8 @@ mod file_watcher;
 mod git;
 pub mod gitu_diff;
 mod highlight;
+#[cfg(target_os = "macos")]
+pub mod input_source;
 mod item_data;
 mod items;
 mod key_parser;

@@ -1,5 +1,7 @@
 use crate::style::{Color, Modifier, Style};
 use crate::{Res, config::Config, error::Error};
+#[cfg(target_os = "macos")]
+use crossterm::event::{DisableFocusChange, EnableFocusChange};
 use crossterm::{
     QueueableCommand,
     cursor::{self, MoveTo},
@@ -212,6 +214,11 @@ impl TermBackend {
         match self {
             TermBackend::Crossterm(crossterm_backend) => {
                 enable_raw_mode()?;
+                #[cfg(target_os = "macos")]
+                {
+                    crossterm_backend.queue(EnableFocusChange)?;
+                    crate::input_source::select_ascii();
+                }
                 crossterm_backend.queue(EnterAlternateScreen)?;
                 crossterm_backend.queue(cursor::Hide)?;
                 if config.general.mouse_support {
@@ -230,6 +237,8 @@ impl TermBackend {
                 if config.general.mouse_support {
                     crossterm_backend.queue(DisableMouseCapture)?;
                 }
+                #[cfg(target_os = "macos")]
+                crossterm_backend.queue(DisableFocusChange)?;
                 crossterm_backend.queue(cursor::Show)?;
                 crossterm_backend.queue(LeaveAlternateScreen)?;
                 disable_raw_mode()?;
@@ -249,6 +258,8 @@ impl TermBackend {
                 if config.general.mouse_support {
                     crossterm_backend.queue(DisableMouseCapture)?;
                 }
+                #[cfg(target_os = "macos")]
+                crossterm_backend.queue(DisableFocusChange)?;
                 crossterm_backend.queue(cursor::Show)?;
                 disable_raw_mode()?;
             }
@@ -273,7 +284,14 @@ impl TermBackend {
 
     pub fn read_event(&mut self) -> Res<Event> {
         match self {
-            TermBackend::Crossterm(_) => crossterm::event::read().map_err(Error::Term),
+            TermBackend::Crossterm(_) => {
+                let event = crossterm::event::read().map_err(Error::Term)?;
+                #[cfg(target_os = "macos")]
+                if event == Event::FocusGained {
+                    crate::input_source::select_ascii();
+                }
+                Ok(event)
+            }
             TermBackend::Test { events, .. } => events.pop().ok_or(Error::NoMoreEvents),
         }
     }
